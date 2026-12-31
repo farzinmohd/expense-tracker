@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../core/widgets/expense_card.dart';
@@ -50,10 +51,10 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
           padding: EdgeInsets.fromLTRB(
-            16,
+            20,
             0,
-            16,
-            MediaQuery.of(ctx).viewInsets.bottom + 20,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
           ),
           child: SingleChildScrollView(
             child: Column(
@@ -71,16 +72,14 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
                     ),
                     TextButton(
                       onPressed: () {
-                        setState(() {
-                          _filter = ExpenseFilter(query: _searchCtrl.text);
-                        });
+                        setState(() => _filter = ExpenseFilter(query: _searchCtrl.text));
                         Navigator.of(ctx).pop();
                       },
-                      child: const Text('Clear All'),
+                      child: const Text('Reset'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 DropdownButtonFormField<ExpenseSort>(
                   initialValue: sort,
                   decoration: const InputDecoration(labelText: 'Sort By'),
@@ -108,7 +107,7 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
                   initialValue: pm,
                   decoration: const InputDecoration(labelText: 'Payment Method'),
                   items: [
-                    const DropdownMenuItem(value: null, child: Text('All Payment Methods')),
+                    const DropdownMenuItem(value: null, child: Text('All Methods')),
                     ...AppConstants.paymentMethods.map(
                       (m) => DropdownMenuItem(value: m, child: Text(m)),
                     ),
@@ -119,13 +118,7 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.date_range, size: 18),
-                        label: Text(
-                          start == null
-                              ? 'From Date'
-                              : AppDateUtils.formatMedium(start!),
-                        ),
+                      child: OutlinedButton(
                         onPressed: () async {
                           final p = await showDatePicker(
                             context: ctx,
@@ -135,15 +128,14 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
                           );
                           if (p != null) setSheetState(() => start = p);
                         },
+                        child: Text(
+                          start == null ? 'From date' : AppDateUtils.formatMedium(start!),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.date_range, size: 18),
-                        label: Text(
-                          end == null ? 'To Date' : AppDateUtils.formatMedium(end!),
-                        ),
+                      child: OutlinedButton(
                         onPressed: () async {
                           final p = await showDatePicker(
                             context: ctx,
@@ -153,6 +145,9 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
                           );
                           if (p != null) setSheetState(() => end = p);
                         },
+                        child: Text(
+                          end == null ? 'To date' : AppDateUtils.formatMedium(end!),
+                        ),
                       ),
                     ),
                   ],
@@ -167,7 +162,7 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
                         decoration: const InputDecoration(labelText: 'Min Amount'),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
                         controller: maxCtrl,
@@ -177,7 +172,7 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 FilledButton(
                   onPressed: () {
                     setState(() {
@@ -194,7 +189,7 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
                     });
                     Navigator.of(ctx).pop();
                   },
-                  child: const Text('Apply Filters'),
+                  child: const Text('Apply'),
                 ),
               ],
             ),
@@ -209,34 +204,36 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
     final expensesAsync = ref.watch(allExpensesProvider);
     final categories = ref.watch(activeCategoriesProvider).value ?? [];
     final currency = ref.watch(currencyProvider);
+    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Expenses'),
+        title: const Text('Expenses'),
         actions: [
           IconButton(
-            tooltip: 'Filter & Sort',
+            tooltip: 'Filter',
             icon: Badge(
               isLabelVisible: _filter.activeFilterCount > 0,
               label: Text('${_filter.activeFilterCount}'),
-              child: const Icon(Icons.filter_list),
+              child: const Icon(Icons.tune_rounded, size: 22),
             ),
             onPressed: () => _openFilters(categories),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                hintText: 'Search title, category, or notes...',
-                prefixIcon: const Icon(Icons.search),
+                hintText: 'Search expenses...',
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: _searchCtrl.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear),
+                        icon: const Icon(Icons.close_rounded, size: 18),
                         onPressed: () {
                           _searchCtrl.clear();
                           setState(() => _filter = _filter.copyWith(query: ''));
@@ -261,10 +258,10 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
                 if (filtered.isEmpty) {
                   return EmptyStateView(
                     icon: Icons.receipt_long_outlined,
-                    title: 'No matching expenses',
+                    title: all.isEmpty ? 'No expenses yet' : 'No matching results',
                     message: all.isEmpty
-                        ? 'You have not recorded any expenses yet.'
-                        : 'Try clearing search or filter options.',
+                        ? 'Your recorded expenses will show up here.'
+                        : 'Try clearing your search or filters.',
                     actionLabel: all.isEmpty ? 'Add Expense' : null,
                     onAction: all.isEmpty
                         ? () => Navigator.of(context).push(
@@ -278,47 +275,47 @@ class _MyExpensesScreenState extends ConsumerState<MyExpensesScreen> {
 
                 return RefreshIndicator(
                   onRefresh: () async => ref.read(dataRefreshProvider.notifier).bump(),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                    itemCount: filtered.length + 1,
-                    itemBuilder: (ctx, i) {
-                      if (i == 0) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                '${filtered.length} transactions',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${filtered.length} transactions',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
                               ),
-                              Text(
-                                'Total: ${currency.format(total)}',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-                      final e = filtered[i - 1];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: ExpenseCard(
-                          expense: e,
-                          currency: currency,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ExpenseDetailScreen(expense: e),
                             ),
-                          ),
+                            Text(
+                              currency.format(total),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: AppTheme.tabularFigures,
+                              ),
+                            ),
+                          ],
                         ),
-                      );
-                    },
+                      ),
+                      SurfaceGroup(
+                        children: [
+                          for (final e in filtered)
+                            ExpenseCard(
+                              expense: e,
+                              currency: currency,
+                              embedded: true,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => ExpenseDetailScreen(expense: e),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                 );
               },

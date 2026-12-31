@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/charts.dart';
 import '../../core/widgets/common_widgets.dart';
@@ -12,18 +11,25 @@ import '../../providers/settings_provider.dart';
 import '../../services/supabase_service.dart';
 import '../shared/add_edit_expense_screen.dart';
 import '../shared/expense_detail_screen.dart';
+import 'add_cash_book_entry_screen.dart';
 import 'admin_settings_screen.dart';
 import 'categories_screen.dart';
-import 'recurring_expenses_screen.dart';
 import 'user_management_screen.dart';
 
-class AdminDashboardScreen extends ConsumerWidget {
+class AdminDashboardScreen extends ConsumerStatefulWidget {
   final ValueChanged<int> onNavigateTab;
 
   const AdminDashboardScreen({super.key, required this.onNavigateTab});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
+  int _tab = 0; // 0 = Overview, 1 = Analytics
+
+  @override
+  Widget build(BuildContext context) {
     final currency = ref.watch(currencyProvider);
     final company = ref.watch(companySettingsProvider).value;
     final now = DateTime.now();
@@ -39,12 +45,15 @@ class AdminDashboardScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              company?.companyName ?? 'Expensey Admin',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              company?.companyName ?? 'Expensey',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+              ),
             ),
             Text(
-              'Admin Financial Dashboard • ${AppDateUtils.formatMedium(now)}',
-              style: theme.textTheme.labelSmall?.copyWith(
+              AppDateUtils.formatMedium(now),
+              style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
@@ -53,131 +62,29 @@ class AdminDashboardScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded, size: 22),
             onPressed: () => ref.read(dataRefreshProvider.notifier).bump(),
           ),
           IconButton(
             tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.settings_outlined, size: 21),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const AdminSettingsScreen()),
             ),
           ),
+          const SizedBox(width: 4),
         ],
-      ),
-      drawer: Drawer(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            DrawerHeader(
-              decoration: BoxDecoration(color: theme.colorScheme.primary),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  const Icon(Icons.account_balance_wallet, color: Colors.white, size: 34),
-                  const SizedBox(height: 10),
-                  Text(
-                    company?.companyName ?? 'Expensey',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Text(
-                    'Administrator Console',
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.menu_book_outlined),
-              title: const Text('Daily Cash Book'),
-              onTap: () {
-                Navigator.of(context).pop();
-                onNavigateTab(1);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.people_outline),
-              title: const Text('User Management'),
-              onTap: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const UserManagementScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.category_outlined),
-              title: const Text('Categories'),
-              onTap: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CategoriesScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.autorenew_outlined),
-              title: const Text('Recurring Expenses'),
-              onTap: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const RecurringExpensesScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.analytics_outlined),
-              title: const Text('Company Reports'),
-              onTap: () {
-                Navigator.of(context).pop();
-                onNavigateTab(3);
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.settings_outlined),
-              title: const Text('Admin Settings'),
-              onTap: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AdminSettingsScreen()),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'admin_add_expense_fab',
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => const AddEditExpenseScreen(isAdminMode: true),
-          ),
-        ),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Expense'),
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.read(dataRefreshProvider.notifier).bump(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            // Today's Cash Book KPIs
-            SectionHeader(
-              title: "Today's Cash Position",
-              actionLabel: 'Open Cash Book',
-              onAction: () => onNavigateTab(1),
-            ),
-            const SizedBox(height: 8),
+            // Hero Today's Cash Position Card
             cashBookAsync.when(
               loading: () => const Card(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: EdgeInsets.all(42),
                   child: Center(child: CircularProgressIndicator()),
                 ),
               ),
@@ -185,53 +92,70 @@ class AdminDashboardScreen extends ConsumerWidget {
                 message: SupabaseService.friendlyError(err),
                 onRetry: () => ref.read(dataRefreshProvider.notifier).bump(),
               ),
-              data: (cb) => GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 1.5,
-                children: [
-                  StatCard(
-                    label: 'Opening Balance',
-                    value: currency.format(cb.openingBalance),
-                    icon: Icons.account_balance_outlined,
-                    color: const Color(0xFF475569),
-                    onTap: () => onNavigateTab(1),
-                  ),
-                  StatCard(
-                    label: "Today's Income",
-                    value: currency.format(cb.totalReceipts),
-                    icon: Icons.arrow_downward,
-                    color: const Color(0xFF15803D),
-                    onTap: () => onNavigateTab(1),
-                  ),
-                  StatCard(
-                    label: "Today's Expenses",
-                    value: currency.format(cb.totalExpenses),
-                    icon: Icons.arrow_upward,
-                    color: const Color(0xFFDC2626),
-                    subtitle: 'Cash: ${currency.format(cb.cashExpenses)}',
-                    onTap: () => onNavigateTab(1),
-                  ),
-                  StatCard(
-                    label: 'Closing Cash Balance',
-                    value: currency.format(cb.closingCashBalance),
-                    icon: Icons.savings_outlined,
-                    color: theme.colorScheme.primary,
-                    onTap: () => onNavigateTab(1),
-                  ),
+              data: (cb) => HeroBalanceCard(
+                label: 'Closing cash balance',
+                value: currency.format(cb.closingCashBalance),
+                badgeText: 'Cash Book',
+                onTap: () => widget.onNavigateTab(1),
+                metrics: [
+                  (label: 'Opening', value: currency.format(cb.openingBalance)),
+                  (label: 'Income', value: currency.format(cb.totalReceipts)),
+                  (label: 'Expenses', value: currency.format(cb.totalExpenses)),
                 ],
               ),
             ),
+            const SizedBox(height: 18),
 
+            // Calm 4-button quick actions row
+            Row(
+              children: [
+                QuickActionButton(
+                  icon: Icons.add_rounded,
+                  label: 'Expense',
+                  primary: true,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AddEditExpenseScreen(isAdminMode: true),
+                    ),
+                  ),
+                ),
+                QuickActionButton(
+                  icon: Icons.south_west_rounded,
+                  label: 'Income',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AddCashBookEntryScreen(initialDate: now),
+                    ),
+                  ),
+                ),
+                QuickActionButton(
+                  icon: Icons.people_outline,
+                  label: 'Users',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const UserManagementScreen()),
+                  ),
+                ),
+                QuickActionButton(
+                  icon: Icons.category_outlined,
+                  label: 'Categories',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CategoriesScreen()),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+
+            PillSegmentedBar(
+              labels: const ['Overview', 'Analytics'],
+              selectedIndex: _tab,
+              onChanged: (i) => setState(() => _tab = i),
+            ),
             const SizedBox(height: 16),
 
-            // Monthly / Yearly / Employees / Txns
             yearExpensesAsync.when(
               loading: () => const Padding(
-                padding: EdgeInsets.all(24),
+                padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
               ),
               error: (err, _) => ErrorStateView(
@@ -250,15 +174,37 @@ class AdminDashboardScreen extends ConsumerWidget {
                         .length ??
                     0;
 
-                final monthReport = ExpenseReportData.build(
-                  startDate: monthStart,
-                  endDate: AppDateUtils.endOfMonth(now),
-                  periodLabel: AppDateUtils.formatMonthYear(now),
-                  transactions: monthExpenses,
-                );
+                if (_tab == 1) {
+                  final monthReport = ExpenseReportData.build(
+                    startDate: monthStart,
+                    endDate: AppDateUtils.endOfMonth(now),
+                    periodLabel: AppDateUtils.formatMonthYear(now),
+                    transactions: monthExpenses,
+                  );
+                  return Column(
+                    children: [
+                      CategoryPieChartCard(
+                        title: 'Categories (${AppDateUtils.formatMonthYear(now)})',
+                        items: monthReport.categoryBreakdown,
+                        currency: currency,
+                      ),
+                      const SizedBox(height: 12),
+                      BreakdownBarListCard(
+                        title: 'Payment methods',
+                        items: monthReport.paymentMethodBreakdown,
+                        currency: currency,
+                      ),
+                      const SizedBox(height: 12),
+                      BreakdownBarListCard(
+                        title: 'By employee',
+                        items: monthReport.employeeBreakdown,
+                        currency: currency,
+                      ),
+                    ],
+                  );
+                }
 
-                final recent = expenses.take(6).toList();
-
+                final recent = expenses.take(5).toList();
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -266,37 +212,36 @@ class AdminDashboardScreen extends ConsumerWidget {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       crossAxisCount: 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: 1.5,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1.55,
                       children: [
                         StatCard(
-                          label: 'Monthly Expenses',
+                          label: 'This month',
                           value: currency.format(monthTotal),
-                          icon: Icons.calendar_month_outlined,
-                          color: const Color(0xFF2563EB),
-                          subtitle: AppDateUtils.formatMonthYear(now),
+                          icon: Icons.calendar_today_outlined,
+                          color: theme.colorScheme.primary,
+                          subtitle: '${monthExpenses.length} txns',
                         ),
                         StatCard(
-                          label: 'Yearly Expenses',
+                          label: 'This year',
                           value: currency.format(yearTotal),
-                          icon: Icons.bar_chart_outlined,
-                          color: const Color(0xFF7C3AED),
+                          icon: Icons.trending_up_rounded,
+                          color: theme.colorScheme.primary,
                           subtitle: '${now.year}',
                         ),
                         StatCard(
-                          label: 'Total Transactions',
+                          label: 'Transactions',
                           value: '${expenses.length}',
                           icon: Icons.receipt_long_outlined,
-                          color: const Color(0xFF0D9488),
-                          subtitle: '${monthExpenses.length} this month',
-                          onTap: () => onNavigateTab(2),
+                          color: theme.colorScheme.primary,
+                          onTap: () => widget.onNavigateTab(2),
                         ),
                         StatCard(
-                          label: 'Active Employees',
+                          label: 'Active staff',
                           value: '$activeEmployees',
                           icon: Icons.people_outline,
-                          color: const Color(0xFFD97706),
+                          color: theme.colorScheme.primary,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const UserManagementScreen(),
@@ -305,32 +250,13 @@ class AdminDashboardScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    CategoryPieChartCard(
-                      title: 'Category-wise Expenses (${AppDateUtils.formatMonthYear(now)})',
-                      items: monthReport.categoryBreakdown,
-                      currency: currency,
-                    ),
-                    const SizedBox(height: 12),
-                    BreakdownBarListCard(
-                      title: 'Payment Method Breakdown (This Month)',
-                      items: monthReport.paymentMethodBreakdown,
-                      currency: currency,
-                      colorBuilder: AppConstants.colorForPaymentMethod,
-                    ),
-                    const SizedBox(height: 12),
-                    BreakdownBarListCard(
-                      title: 'Employee-wise Expenses (This Month)',
-                      items: monthReport.employeeBreakdown,
-                      currency: currency,
-                    ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 22),
                     SectionHeader(
-                      title: 'Recent Company Transactions',
-                      actionLabel: 'View All',
-                      onAction: () => onNavigateTab(2),
+                      title: 'Recent activity',
+                      actionLabel: recent.isEmpty ? null : 'See all',
+                      onAction: () => widget.onNavigateTab(2),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     if (recent.isEmpty)
                       const Card(
                         child: Padding(
@@ -342,22 +268,25 @@ class AdminDashboardScreen extends ConsumerWidget {
                         ),
                       )
                     else
-                      for (final e in recent) ...[
-                        ExpenseCard(
-                          expense: e,
-                          currency: currency,
-                          showEmployee: true,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ExpenseDetailScreen(
-                                expense: e,
-                                isAdminMode: true,
+                      SurfaceGroup(
+                        children: [
+                          for (final e in recent)
+                            ExpenseCard(
+                              expense: e,
+                              currency: currency,
+                              showEmployee: true,
+                              embedded: true,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => ExpenseDetailScreen(
+                                    expense: e,
+                                    isAdminMode: true,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
+                        ],
+                      ),
                   ],
                 );
               },

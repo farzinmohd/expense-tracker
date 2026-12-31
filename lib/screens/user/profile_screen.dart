@@ -48,7 +48,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Save'),
           ),
@@ -80,9 +80,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile & Preferences')),
+      appBar: AppBar(title: const Text('Profile')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           Card(
             child: Padding(
@@ -90,13 +90,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Row(
                 children: [
                   CircleAvatar(
-                    radius: 28,
-                    backgroundColor: theme.colorScheme.primary,
+                    radius: 26,
+                    backgroundColor: theme.colorScheme.primaryContainer,
                     child: Text(
                       profile?.initials ?? '?',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -119,65 +119,44 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            profile?.isAdmin == true ? 'ADMIN' : 'EMPLOYEE',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined),
+                    icon: const Icon(Icons.edit_outlined, size: 20),
                     onPressed: _editProfile,
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                const CurrencySelectorTile(),
-                const Divider(),
-                SwitchListTile(
-                  secondary: const Icon(Icons.dark_mode_outlined),
-                  title: const Text('Dark Theme'),
-                  subtitle: const Text('Switch between light and dark mode'),
-                  value: themeMode == ThemeMode.dark,
-                  onChanged: (val) => ref
-                      .read(themeModeProvider.notifier)
-                      .setThemeMode(val ? ThemeMode.dark : ThemeMode.light),
-                ),
-                const Divider(),
-                ListTile(
-                  leading: const Icon(Icons.lock_reset_outlined),
-                  title: const Text('Change Password'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 20),
+          SurfaceGroup(
+            children: [
+              const CurrencySelectorTile(),
+              SwitchListTile(
+                secondary: const Icon(Icons.dark_mode_outlined),
+                title: const Text('Dark Mode'),
+                value: themeMode == ThemeMode.dark,
+                onChanged: (val) => ref
+                    .read(themeModeProvider.notifier)
+                    .setThemeMode(val ? ThemeMode.dark : ThemeMode.light),
+              ),
+              ListTile(
+                leading: const Icon(Icons.lock_outline),
+                title: const Text('Change Password'),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               foregroundColor: theme.colorScheme.error,
-              side: BorderSide(color: theme.colorScheme.error.withValues(alpha: 0.4)),
+              side: BorderSide(color: theme.colorScheme.error.withValues(alpha: 0.3)),
             ),
             onPressed: () async {
               final ok = await showConfirmDialog(
@@ -193,7 +172,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 await ref.read(authControllerProvider.notifier).signOut();
               }
             },
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout_rounded, size: 18),
             label: const Text('Sign Out'),
           ),
         ],

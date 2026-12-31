@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../providers/data_providers.dart';
 import '../../services/supabase_service.dart';
@@ -30,7 +31,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('User Management')),
+      appBar: AppBar(title: const Text('Employees')),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'add_employee_fab',
         onPressed: () async {
@@ -41,21 +42,21 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
             ref.read(dataRefreshProvider.notifier).bump();
           }
         },
-        icon: const Icon(Icons.person_add_outlined),
+        icon: const Icon(Icons.add),
         label: const Text('Add Employee'),
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                hintText: 'Search employees by name or email...',
-                prefixIcon: const Icon(Icons.search),
+                hintText: 'Search employees...',
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear),
+                        icon: const Icon(Icons.close_rounded, size: 18),
                         onPressed: () {
                           _searchCtrl.clear();
                           setState(() => _query = '');
@@ -85,77 +86,70 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                   return const EmptyStateView(
                     icon: Icons.people_outline,
                     title: 'No employees found',
-                    message: 'Add employees using the button below.',
+                    message: 'Tap "Add Employee" to invite a team member.',
                   );
                 }
 
                 return RefreshIndicator(
                   onRefresh: () async => ref.read(dataRefreshProvider.notifier).bump(),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                    itemCount: filtered.length,
-                    itemBuilder: (ctx, i) {
-                      final p = filtered[i];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Card(
-                          clipBehavior: Clip.antiAlias,
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: p.isActive
-                                  ? theme.colorScheme.primary
-                                  : Colors.grey.shade400,
-                              child: Text(
-                                p.initials,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+                    children: [
+                      SurfaceGroup(
+                        children: [
+                          for (final p in filtered)
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 6,
                               ),
-                            ),
-                            title: Text(
-                              p.fullName,
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            subtitle: Text(
-                              '${p.email}${p.jobTitle != null && p.jobTitle!.isNotEmpty ? ' • ${p.jobTitle}' : ''}',
-                            ),
-                            trailing: Wrap(
-                              spacing: 6,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
+                              leading: CircleAvatar(
+                                backgroundColor: p.isActive
+                                    ? theme.colorScheme.primaryContainer
+                                    : AppColors.lightSurfaceSubtle,
+                                child: Text(
+                                  p.initials,
+                                  style: TextStyle(
                                     color: p.isActive
-                                        ? Colors.green.withValues(alpha: 0.12)
-                                        : Colors.red.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    p.role == 'admin'
-                                        ? 'ADMIN'
-                                        : (p.isActive ? 'ACTIVE' : 'INACTIVE'),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: p.isActive ? Colors.green.shade800 : Colors.red,
-                                    ),
+                                        ? theme.colorScheme.primary
+                                        : AppColors.lightMuted,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const Icon(Icons.chevron_right),
-                              ],
-                            ),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => EmployeeDetailScreen(profile: p),
+                              ),
+                              title: Text(
+                                p.fullName,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              subtitle: Text(
+                                p.email,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              trailing: Text(
+                                p.role == 'admin'
+                                    ? 'Admin'
+                                    : (p.isActive ? 'Active' : 'Inactive'),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.role == 'admin'
+                                      ? theme.colorScheme.primary
+                                      : (p.isActive
+                                          ? AppColors.positive
+                                          : AppColors.negative),
+                                ),
+                              ),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => EmployeeDetailScreen(profile: p),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                      );
-                    },
+                        ],
+                      ),
+                    ],
                   ),
                 );
               },

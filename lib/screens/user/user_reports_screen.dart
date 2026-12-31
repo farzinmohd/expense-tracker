@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/charts.dart';
 import '../../core/widgets/common_widgets.dart';
@@ -27,6 +26,7 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
   DateTime _anchor = AppDateUtils.dateOnly(DateTime.now());
   DateTime? _customStart;
   DateTime? _customEnd;
+  int _tab = 0; // 0 = Overview, 1 = Transactions
   bool _exporting = false;
 
   Future<void> _pickCustomRange() async {
@@ -78,7 +78,10 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
           ),
       };
 
-      await ExportService.shareFile(file, subject: 'Expensey Report (${report.periodLabel})');
+      await ExportService.shareFile(
+        file,
+        subject: 'Expensey Report (${report.periodLabel})',
+      );
     } catch (e) {
       if (mounted) {
         showAppSnackBar(context, SupabaseService.friendlyError(e), isError: true);
@@ -92,6 +95,7 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
   Widget build(BuildContext context) {
     final expensesAsync = ref.watch(allExpensesProvider);
     final currency = ref.watch(currencyProvider);
+    final theme = Theme.of(context);
     final range = _period.rangeFor(
       _anchor,
       customStart: _customStart,
@@ -101,7 +105,7 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Reports'),
+        title: const Text('Reports'),
         actions: [
           if (_exporting)
             const Padding(
@@ -114,8 +118,8 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
             )
           else
             IconButton(
-              tooltip: 'Export Report',
-              icon: const Icon(Icons.download_outlined),
+              tooltip: 'Export',
+              icon: const Icon(Icons.ios_share_rounded, size: 21),
               onPressed: () {
                 final list = expensesAsync.value;
                 if (list == null) return;
@@ -137,13 +141,14 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
                 );
               },
             ),
+          const SizedBox(width: 4),
         ],
       ),
       body: Column(
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Row(
               children: [
                 for (final p in ReportPeriod.values)
@@ -152,6 +157,12 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
                     child: ChoiceChip(
                       label: Text(p.label),
                       selected: _period == p,
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                        color: _period == p ? Colors.white : theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.5,
+                      ),
                       onSelected: (_) {
                         if (p == ReportPeriod.custom) {
                           _pickCustomRange();
@@ -162,40 +173,6 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
                     ),
                   ),
               ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: InkWell(
-              onTap: _period == ReportPeriod.custom
-                  ? _pickCustomRange
-                  : () async {
-                      final p = await showDatePicker(
-                        context: context,
-                        initialDate: _anchor,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime.now().add(const Duration(days: 30)),
-                      );
-                      if (p != null) setState(() => _anchor = p);
-                    },
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.date_range_outlined, size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          label,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      const Text('Change', style: TextStyle(fontSize: 12)),
-                    ],
-                  ),
-                ),
-              ),
             ),
           ),
           Expanded(
@@ -219,64 +196,66 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
                 );
 
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: StatCard(
-                            label: 'Total Expenses',
-                            value: currency.format(report.totalExpenses),
-                            icon: Icons.payments_outlined,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: StatCard(
-                            label: 'Transactions',
-                            value: '${report.transactionCount}',
-                            icon: Icons.receipt_long_outlined,
-                            color: const Color(0xFF0D9488),
-                          ),
-                        ),
+                    HeroBalanceCard(
+                      label: label,
+                      value: currency.format(report.totalExpenses),
+                      badgeText: '${report.transactionCount} txns',
+                      metrics: [
+                        (label: 'Cash', value: currency.format(report.cashExpenses)),
+                        (label: 'Non-cash', value: currency.format(report.nonCashExpenses)),
                       ],
-                    ),
-                    const SizedBox(height: 12),
-                    BreakdownBarListCard(
-                      title: 'Category Summary',
-                      items: report.categoryBreakdown,
-                      currency: currency,
-                    ),
-                    const SizedBox(height: 12),
-                    BreakdownBarListCard(
-                      title: 'Payment Method Summary',
-                      items: report.paymentMethodBreakdown,
-                      currency: currency,
-                      colorBuilder: AppConstants.colorForPaymentMethod,
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: () => showExportFormatSheet(
-                        context,
-                        title: 'Export My Report',
-                        onSelected: (f) => _export(report, f),
+                      trailing: IconButton(
+                        tooltip: 'Change date',
+                        icon: const Icon(Icons.calendar_today_outlined,
+                            color: Colors.white, size: 18),
+                        onPressed: _period == ReportPeriod.custom
+                            ? _pickCustomRange
+                            : () async {
+                                final p = await showDatePicker(
+                                  context: context,
+                                  initialDate: _anchor,
+                                  firstDate: DateTime(2020),
+                                  lastDate: DateTime.now().add(const Duration(days: 30)),
+                                );
+                                if (p != null) setState(() => _anchor = p);
+                              },
                       ),
-                      icon: const Icon(Icons.share_outlined),
-                      label: const Text('Download / Share PDF, Excel or CSV'),
+                    ),
+                    const SizedBox(height: 18),
+                    PillSegmentedBar(
+                      labels: const ['Overview', 'Transactions'],
+                      selectedIndex: _tab,
+                      onChanged: (i) => setState(() => _tab = i),
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      'Detailed Transactions (${filtered.length})',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (filtered.isEmpty)
+                    if (_tab == 0) ...[
+                      BreakdownBarListCard(
+                        title: 'By category',
+                        items: report.categoryBreakdown,
+                        currency: currency,
+                      ),
+                      const SizedBox(height: 12),
+                      BreakdownBarListCard(
+                        title: 'By payment method',
+                        items: report.paymentMethodBreakdown,
+                        currency: currency,
+                      ),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: () => showExportFormatSheet(
+                          context,
+                          title: 'Export My Report',
+                          onSelected: (f) => _export(report, f),
+                        ),
+                        icon: const Icon(Icons.ios_share_rounded, size: 18),
+                        label: const Text('Export PDF, Excel or CSV'),
+                      ),
+                    ] else if (filtered.isEmpty)
                       const Card(
                         child: Padding(
-                          padding: EdgeInsets.all(20),
+                          padding: EdgeInsets.all(24),
                           child: Text(
                             'No transactions in this period.',
                             textAlign: TextAlign.center,
@@ -284,18 +263,21 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
                         ),
                       )
                     else
-                      for (final e in filtered) ...[
-                        ExpenseCard(
-                          expense: e,
-                          currency: currency,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ExpenseDetailScreen(expense: e),
+                      SurfaceGroup(
+                        children: [
+                          for (final e in filtered)
+                            ExpenseCard(
+                              expense: e,
+                              currency: currency,
+                              embedded: true,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => ExpenseDetailScreen(expense: e),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
+                        ],
+                      ),
                   ],
                 );
               },

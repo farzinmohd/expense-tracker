@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/charts.dart';
 import '../../core/widgets/common_widgets.dart';
@@ -11,20 +10,34 @@ import '../../providers/auth_provider.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/supabase_service.dart';
+import '../shared/add_edit_expense_screen.dart';
 import '../shared/expense_detail_screen.dart';
 
-class UserDashboardScreen extends ConsumerWidget {
+class UserDashboardScreen extends ConsumerStatefulWidget {
   final VoidCallback onViewAllExpenses;
+  final VoidCallback? onViewReports;
 
-  const UserDashboardScreen({super.key, required this.onViewAllExpenses});
+  const UserDashboardScreen({
+    super.key,
+    required this.onViewAllExpenses,
+    this.onViewReports,
+  });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<UserDashboardScreen> createState() => _UserDashboardScreenState();
+}
+
+class _UserDashboardScreenState extends ConsumerState<UserDashboardScreen> {
+  int _sectionTab = 0; // 0 = Recent, 1 = Breakdown
+
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(authControllerProvider).profile;
     final currency = ref.watch(currencyProvider);
     final now = DateTime.now();
     final expensesAsync = ref.watch(yearExpensesProvider(now.year));
     final theme = Theme.of(context);
+    final firstName = profile?.fullName.split(' ').first ?? 'there';
 
     return Scaffold(
       appBar: AppBar(
@@ -32,12 +45,15 @@ class UserDashboardScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Welcome, ${profile?.fullName.split(' ').first ?? 'Employee'}',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              'Hi, $firstName',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+              ),
             ),
             Text(
-              'Personal Expense Overview',
-              style: theme.textTheme.labelSmall?.copyWith(
+              AppDateUtils.formatMonthYear(now),
+              style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
@@ -46,9 +62,10 @@ class UserDashboardScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded, size: 22),
             onPressed: () => ref.read(dataRefreshProvider.notifier).bump(),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: expensesAsync.when(
@@ -82,93 +99,125 @@ class UserDashboardScreen extends ConsumerWidget {
             periodLabel: AppDateUtils.formatMonthYear(now),
             transactions: monthExpenses,
           );
-
           final recent = expenses.take(6).toList();
 
           return RefreshIndicator(
             onRefresh: () async => ref.read(dataRefreshProvider.notifier).bump(),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
               children: [
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 1.48,
-                  children: [
-                    StatCard(
-                      label: 'Today',
-                      value: currency.format(todayTotal),
-                      icon: Icons.today_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
-                    StatCard(
-                      label: 'This Week',
-                      value: currency.format(weekTotal),
-                      icon: Icons.date_range_outlined,
-                      color: const Color(0xFF0D9488),
-                    ),
-                    StatCard(
-                      label: 'This Month',
-                      value: currency.format(monthTotal),
-                      icon: Icons.calendar_month_outlined,
-                      color: const Color(0xFF2563EB),
-                      subtitle: '${monthExpenses.length} txns',
-                    ),
-                    StatCard(
-                      label: 'This Year',
-                      value: currency.format(yearTotal),
-                      icon: Icons.trending_up_outlined,
-                      color: const Color(0xFFD97706),
-                      subtitle: '${expenses.length} txns',
-                    ),
+                // Calm hero summary card
+                HeroBalanceCard(
+                  label: 'Spent this month',
+                  value: currency.format(monthTotal),
+                  badgeText: '${monthExpenses.length} txns',
+                  metrics: [
+                    (label: 'Today', value: currency.format(todayTotal)),
+                    (label: 'This week', value: currency.format(weekTotal)),
+                    (label: 'This year', value: currency.format(yearTotal)),
                   ],
                 ),
-                const SizedBox(height: 16),
-                CategoryPieChartCard(
-                  title: 'Category Breakdown (${AppDateUtils.formatMonthYear(now)})',
-                  items: report.categoryBreakdown,
-                  currency: currency,
-                ),
-                const SizedBox(height: 12),
-                BreakdownBarListCard(
-                  title: 'Payment Method Summary (This Month)',
-                  items: report.paymentMethodBreakdown,
-                  currency: currency,
-                  colorBuilder: AppConstants.colorForPaymentMethod,
-                ),
-                const SizedBox(height: 16),
-                SectionHeader(
-                  title: 'Recent Transactions',
-                  actionLabel: 'View All',
-                  onAction: onViewAllExpenses,
-                ),
-                const SizedBox(height: 8),
-                if (recent.isEmpty)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'No expenses recorded yet. Tap "Add Expense" to get started.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                else
-                  for (final e in recent) ...[
-                    ExpenseCard(
-                      expense: e,
-                      currency: currency,
+                const SizedBox(height: 18),
+
+                // Quick actions
+                Row(
+                  children: [
+                    QuickActionButton(
+                      icon: Icons.add_rounded,
+                      label: 'Add Expense',
+                      primary: true,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => ExpenseDetailScreen(expense: e),
+                          builder: (_) => const AddEditExpenseScreen(),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    QuickActionButton(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'History',
+                      onTap: widget.onViewAllExpenses,
+                    ),
+                    QuickActionButton(
+                      icon: Icons.bar_chart_rounded,
+                      label: 'Reports',
+                      onTap: () {
+                        if (widget.onViewReports != null) {
+                          widget.onViewReports!();
+                        }
+                      },
+                    ),
                   ],
+                ),
+                const SizedBox(height: 22),
+
+                // Progressive disclosure: switch cleanly between Recent and Breakdown
+                PillSegmentedBar(
+                  labels: const ['Recent', 'Breakdown'],
+                  selectedIndex: _sectionTab,
+                  onChanged: (i) => setState(() => _sectionTab = i),
+                ),
+                const SizedBox(height: 16),
+
+                if (_sectionTab == 0) ...[
+                  SectionHeader(
+                    title: 'Recent activity',
+                    actionLabel: recent.isEmpty ? null : 'See all',
+                    onAction: widget.onViewAllExpenses,
+                  ),
+                  const SizedBox(height: 10),
+                  if (recent.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Column(
+                          children: [
+                            Text(
+                              'No expenses yet',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Tap "Add Expense" to log your first entry.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    SurfaceGroup(
+                      children: [
+                        for (final e in recent)
+                          ExpenseCard(
+                            expense: e,
+                            currency: currency,
+                            embedded: true,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => ExpenseDetailScreen(expense: e),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                ] else ...[
+                  CategoryPieChartCard(
+                    title: 'By category',
+                    items: report.categoryBreakdown,
+                    currency: currency,
+                  ),
+                  const SizedBox(height: 12),
+                  BreakdownBarListCard(
+                    title: 'By payment method',
+                    items: report.paymentMethodBreakdown,
+                    currency: currency,
+                  ),
+                ],
               ],
             ),
           );

@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/charts.dart';
 import '../../core/widgets/common_widgets.dart';
+import '../../models/category_model.dart';
 import '../../models/report_models.dart';
+import '../../models/user_profile.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/export_service.dart';
@@ -27,7 +30,13 @@ class _CompanyReportsScreenState extends ConsumerState<CompanyReportsScreen> {
   String? _employeeId;
   String? _categoryId;
   String? _paymentMethod;
+  int _tab = 0; // 0 = Summary, 1 = Breakdowns, 2 = Table
   bool _exporting = false;
+
+  int get _activeFilters =>
+      (_employeeId != null ? 1 : 0) +
+      (_categoryId != null ? 1 : 0) +
+      (_paymentMethod != null ? 1 : 0);
 
   Future<void> _pickCustomRange() async {
     final now = DateTime.now();
@@ -47,6 +56,103 @@ class _CompanyReportsScreenState extends ConsumerState<CompanyReportsScreen> {
         _customEnd = range.end;
       });
     }
+  }
+
+  Future<void> _openFilterSheet(
+    List<UserProfile> profiles,
+    List<CategoryModel> categories,
+  ) async {
+    String? emp = _employeeId;
+    String? cat = _categoryId;
+    String? pm = _paymentMethod;
+
+    await showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Filter Report',
+                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _employeeId = null;
+                          _categoryId = null;
+                          _paymentMethod = null;
+                        });
+                        Navigator.of(ctx).pop();
+                      },
+                      child: const Text('Reset'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  initialValue: emp,
+                  decoration: const InputDecoration(labelText: 'Employee'),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('All Employees')),
+                    ...profiles.map(
+                      (p) => DropdownMenuItem(value: p.id, child: Text(p.fullName)),
+                    ),
+                  ],
+                  onChanged: (v) => setSheet(() => emp = v),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  initialValue: cat,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('All Categories')),
+                    ...categories.map(
+                      (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
+                    ),
+                  ],
+                  onChanged: (v) => setSheet(() => cat = v),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  initialValue: pm,
+                  decoration: const InputDecoration(labelText: 'Payment Method'),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('All Methods')),
+                    ...AppConstants.paymentMethods.map(
+                      (m) => DropdownMenuItem(value: m, child: Text(m)),
+                    ),
+                  ],
+                  onChanged: (v) => setSheet(() => pm = v),
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: () {
+                    setState(() {
+                      _employeeId = emp;
+                      _categoryId = cat;
+                      _paymentMethod = pm;
+                    });
+                    Navigator.of(ctx).pop();
+                  },
+                  child: const Text('Apply'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _export(
@@ -112,6 +218,7 @@ class _CompanyReportsScreenState extends ConsumerState<CompanyReportsScreen> {
     final profiles = ref.watch(allProfilesProvider).value ?? [];
     final categories = ref.watch(allCategoriesProvider).value ?? [];
     final currency = ref.watch(currencyProvider);
+    final theme = Theme.of(context);
 
     final range = _period.rangeFor(
       _anchor,
@@ -122,21 +229,30 @@ class _CompanyReportsScreenState extends ConsumerState<CompanyReportsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Company Reports'),
+        title: const Text('Reports'),
         actions: [
+          IconButton(
+            tooltip: 'Filter',
+            icon: Badge(
+              isLabelVisible: _activeFilters > 0,
+              label: Text('$_activeFilters'),
+              child: const Icon(Icons.tune_rounded, size: 22),
+            ),
+            onPressed: () => _openFilterSheet(profiles, categories),
+          ),
           if (_exporting)
             const Padding(
               padding: EdgeInsets.all(14),
               child: SizedBox(
-                width: 20,
-                height: 20,
+                width: 18,
+                height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
           else
             IconButton(
-              tooltip: 'Export Company Report',
-              icon: const Icon(Icons.download_outlined),
+              tooltip: 'Export',
+              icon: const Icon(Icons.ios_share_rounded, size: 21),
               onPressed: () {
                 final all = allExpAsync.value;
                 if (all == null) return;
@@ -165,13 +281,14 @@ class _CompanyReportsScreenState extends ConsumerState<CompanyReportsScreen> {
                 );
               },
             ),
+          const SizedBox(width: 4),
         ],
       ),
       body: Column(
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Row(
               children: [
                 for (final p in ReportPeriod.values)
@@ -180,6 +297,12 @@ class _CompanyReportsScreenState extends ConsumerState<CompanyReportsScreen> {
                     child: ChoiceChip(
                       label: Text(p.label),
                       selected: _period == p,
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                        color: _period == p ? Colors.white : theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.5,
+                      ),
                       onSelected: (_) {
                         if (p == ReportPeriod.custom) {
                           _pickCustomRange();
@@ -189,90 +312,6 @@ class _CompanyReportsScreenState extends ConsumerState<CompanyReportsScreen> {
                       },
                     ),
                   ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: _period == ReportPeriod.custom
-                        ? _pickCustomRange
-                        : () async {
-                            final p = await showDatePicker(
-                              context: context,
-                              initialDate: _anchor,
-                              firstDate: DateTime(2020),
-                              lastDate: DateTime.now().add(const Duration(days: 30)),
-                            );
-                            if (p != null) setState(() => _anchor = p);
-                          },
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.date_range_outlined, size: 17),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                label,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600, fontSize: 13),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Inline filters
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Row(
-              children: [
-                DropdownButton<String?>(
-                  value: _employeeId,
-                  hint: const Text('All Employees'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('All Employees')),
-                    ...profiles.map(
-                      (p) => DropdownMenuItem(value: p.id, child: Text(p.fullName)),
-                    ),
-                  ],
-                  onChanged: (v) => setState(() => _employeeId = v),
-                ),
-                const SizedBox(width: 12),
-                DropdownButton<String?>(
-                  value: _categoryId,
-                  hint: const Text('All Categories'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('All Categories')),
-                    ...categories.map(
-                      (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
-                    ),
-                  ],
-                  onChanged: (v) => setState(() => _categoryId = v),
-                ),
-                const SizedBox(width: 12),
-                DropdownButton<String?>(
-                  value: _paymentMethod,
-                  hint: const Text('All Methods'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('All Methods')),
-                    ...AppConstants.paymentMethods.map(
-                      (m) => DropdownMenuItem(value: m, child: Text(m)),
-                    ),
-                  ],
-                  onChanged: (v) => setState(() => _paymentMethod = v),
-                ),
               ],
             ),
           ),
@@ -304,7 +343,6 @@ class _CompanyReportsScreenState extends ConsumerState<CompanyReportsScreen> {
                   transactions: filtered,
                 );
 
-                // Monthly bar data for yearly view
                 final monthlyTotals = List<double>.filled(12, 0);
                 if (_period == ReportPeriod.yearly) {
                   for (final e in filtered) {
@@ -322,127 +360,143 @@ class _CompanyReportsScreenState extends ConsumerState<CompanyReportsScreen> {
                     .fold<double>(0, (s, en) => s + en.amount);
 
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                   children: [
-                    GridView.count(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: 1.5,
-                      children: [
-                        StatCard(
-                          label: 'Total Expenses',
-                          value: currency.format(report.totalExpenses),
-                          icon: Icons.payments_outlined,
-                          color: const Color(0xFFDC2626),
-                        ),
-                        StatCard(
-                          label: 'Total Income',
-                          value: currency.format(income),
-                          icon: Icons.arrow_downward,
-                          color: const Color(0xFF15803D),
-                        ),
-                        StatCard(
-                          label: 'Cash Expenses',
-                          value: currency.format(report.cashExpenses),
-                          icon: Icons.money_outlined,
-                          color: const Color(0xFF0F766E),
-                        ),
-                        StatCard(
-                          label: 'Transactions',
-                          value: '${report.transactionCount}',
-                          icon: Icons.receipt_long_outlined,
-                          color: const Color(0xFF2563EB),
-                        ),
+                    HeroBalanceCard(
+                      label: label,
+                      value: currency.format(report.totalExpenses),
+                      badgeText: '${report.transactionCount} txns',
+                      metrics: [
+                        (label: 'Income', value: currency.format(income)),
+                        (label: 'Cash exp', value: currency.format(report.cashExpenses)),
+                        (label: 'Non-cash', value: currency.format(report.nonCashExpenses)),
                       ],
-                    ),
-                    if (_period == ReportPeriod.yearly) ...[
-                      const SizedBox(height: 12),
-                      MonthlyBarChartCard(
-                        title: 'Month-wise Expenses (${range.start.year})',
-                        monthlyAmounts: monthlyTotals,
-                        currency: currency,
+                      trailing: IconButton(
+                        tooltip: 'Change date',
+                        icon: const Icon(Icons.calendar_today_outlined,
+                            color: Colors.white, size: 18),
+                        onPressed: _period == ReportPeriod.custom
+                            ? _pickCustomRange
+                            : () async {
+                                final p = await showDatePicker(
+                                  context: context,
+                                  initialDate: _anchor,
+                                  firstDate: DateTime(2020),
+                                  lastDate: DateTime.now().add(const Duration(days: 30)),
+                                );
+                                if (p != null) setState(() => _anchor = p);
+                              },
                       ),
-                    ],
-                    const SizedBox(height: 12),
-                    BreakdownBarListCard(
-                      title: 'Employee-wise Totals',
-                      items: report.employeeBreakdown,
-                      currency: currency,
                     ),
-                    const SizedBox(height: 12),
-                    BreakdownBarListCard(
-                      title: 'Category-wise Totals',
-                      items: report.categoryBreakdown,
-                      currency: currency,
-                    ),
-                    const SizedBox(height: 12),
-                    BreakdownBarListCard(
-                      title: 'Payment Method Summary',
-                      items: report.paymentMethodBreakdown,
-                      currency: currency,
-                      colorBuilder: AppConstants.colorForPaymentMethod,
-                    ),
-                    const SizedBox(height: 14),
-                    OutlinedButton.icon(
-                      onPressed: () => showExportFormatSheet(
-                        context,
-                        title: 'Export Company Report',
-                        onSelected: (f) =>
-                            _export(range.start, range.end, label, report, f),
-                      ),
-                      icon: const Icon(Icons.share_outlined),
-                      label: const Text('Export PDF / Excel / CSV'),
+                    const SizedBox(height: 18),
+                    PillSegmentedBar(
+                      labels: const ['Summary', 'Breakdown', 'Table'],
+                      selectedIndex: _tab,
+                      onChanged: (i) => setState(() => _tab = i),
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      'Detailed Transactions (${filtered.length})',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: DataTable(
-                          columns: const [
-                            DataColumn(label: Text('Date')),
-                            DataColumn(label: Text('Employee')),
-                            DataColumn(label: Text('Category')),
-                            DataColumn(label: Text('Description')),
-                            DataColumn(label: Text('Method')),
-                            DataColumn(label: Text('Amount'), numeric: true),
-                          ],
-                          rows: filtered
-                              .map(
-                                (t) => DataRow(
-                                  cells: [
-                                    DataCell(Text(AppDateUtils.formatShort(t.expenseDate))),
-                                    DataCell(Text(t.createdByNameSnapshot)),
-                                    DataCell(Text(t.categoryName)),
-                                    DataCell(
-                                      Text(t.description?.isNotEmpty == true
-                                          ? t.description!
-                                          : t.title),
-                                    ),
-                                    DataCell(Text(t.paymentMethod)),
-                                    DataCell(
-                                      Text(
-                                        currency.format(t.amount),
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w700),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              )
-                              .toList(),
+                    if (_tab == 0) ...[
+                      if (_period == ReportPeriod.yearly) ...[
+                        MonthlyBarChartCard(
+                          title: 'Monthly trend (${range.start.year})',
+                          monthlyAmounts: monthlyTotals,
+                          currency: currency,
                         ),
+                        const SizedBox(height: 12),
+                      ],
+                      BreakdownBarListCard(
+                        title: 'Top categories',
+                        items: report.categoryBreakdown.take(5).toList(),
+                        currency: currency,
                       ),
-                    ),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: () => showExportFormatSheet(
+                          context,
+                          title: 'Export Company Report',
+                          onSelected: (f) =>
+                              _export(range.start, range.end, label, report, f),
+                        ),
+                        icon: const Icon(Icons.ios_share_rounded, size: 18),
+                        label: const Text('Export PDF, Excel or CSV'),
+                      ),
+                    ] else if (_tab == 1) ...[
+                      BreakdownBarListCard(
+                        title: 'By employee',
+                        items: report.employeeBreakdown,
+                        currency: currency,
+                      ),
+                      const SizedBox(height: 12),
+                      BreakdownBarListCard(
+                        title: 'By category',
+                        items: report.categoryBreakdown,
+                        currency: currency,
+                      ),
+                      const SizedBox(height: 12),
+                      BreakdownBarListCard(
+                        title: 'By payment method',
+                        items: report.paymentMethodBreakdown,
+                        currency: currency,
+                      ),
+                    ] else ...[
+                      if (filtered.isEmpty)
+                        const Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'No transactions in this period.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        )
+                      else
+                        Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: DataTable(
+                              headingRowColor: WidgetStatePropertyAll(
+                                AppColors.primarySoft,
+                              ),
+                              columns: const [
+                                DataColumn(label: Text('Date')),
+                                DataColumn(label: Text('Employee')),
+                                DataColumn(label: Text('Category')),
+                                DataColumn(label: Text('Description')),
+                                DataColumn(label: Text('Method')),
+                                DataColumn(label: Text('Amount'), numeric: true),
+                              ],
+                              rows: filtered
+                                  .map(
+                                    (t) => DataRow(
+                                      cells: [
+                                        DataCell(
+                                            Text(AppDateUtils.formatShort(t.expenseDate))),
+                                        DataCell(Text(t.createdByNameSnapshot)),
+                                        DataCell(Text(t.categoryName)),
+                                        DataCell(
+                                          Text(t.description?.isNotEmpty == true
+                                              ? t.description!
+                                              : t.title),
+                                        ),
+                                        DataCell(Text(t.paymentMethod)),
+                                        DataCell(
+                                          Text(
+                                            currency.format(t.amount),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontFeatures: AppTheme.tabularFigures,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                        ),
+                    ],
                   ],
                 );
               },

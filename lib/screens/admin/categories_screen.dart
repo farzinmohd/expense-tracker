@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../models/category_model.dart';
 import '../../providers/data_providers.dart';
@@ -33,7 +34,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlg) => AlertDialog(
-          title: Text(existing == null ? 'Add Category' : 'Edit Category'),
+          title: Text(existing == null ? 'New Category' : 'Edit Category'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -44,12 +45,12 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
                     labelText: 'Category Name *',
-                    hintText: 'e.g., Food, Petrol, Office Rent',
+                    hintText: 'e.g., Food, Petrol, Rent',
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 const Text(
-                  'Choose Icon',
+                  'Icon',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
@@ -67,15 +68,15 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                         decoration: BoxDecoration(
                           color: selected
                               ? Theme.of(ctx).colorScheme.primary
-                              : Theme.of(ctx).colorScheme.surfaceContainerHighest,
+                              : AppColors.primarySoft,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
                           entry.value,
-                          size: 20,
+                          size: 19,
                           color: selected
                               ? Colors.white
-                              : Theme.of(ctx).colorScheme.onSurfaceVariant,
+                              : Theme.of(ctx).colorScheme.primary,
                         ),
                       ),
                     );
@@ -86,7 +87,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Active'),
-                    subtitle: const Text('Archived categories stay in history'),
+                    subtitle: const Text('Archived categories remain in history'),
                     value: isActive,
                     onChanged: (v) => setDlg(() => isActive = v),
                   ),
@@ -100,7 +101,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: Text(existing == null ? 'Add' : 'Save'),
             ),
@@ -144,8 +145,8 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     try {
       final svc = ref.read(categoryServiceProvider);
       final usage = await svc.getUsage(category.id);
-
       if (!mounted) return;
+
       if (usage.canDelete) {
         final ok = await showConfirmDialog(
           context,
@@ -172,7 +173,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Used in ${usage.expenseCount} expense(s) and ${usage.recurringCount} recurring schedule(s). You can archive it or reassign its records before deleting.',
+                    'Used in ${usage.expenseCount} expense(s) and ${usage.recurringCount} recurring schedule(s). Archive it or reassign its records first.',
                   ),
                   if (targets.isNotEmpty) ...[
                     const SizedBox(height: 14),
@@ -200,7 +201,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                   FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: Theme.of(ctx).colorScheme.error,
-                      minimumSize: const Size(0, 40),
+                      minimumSize: const Size(0, 42),
                     ),
                     onPressed: () => Navigator.of(ctx).pop('reassign'),
                     child: const Text('Reassign & Delete'),
@@ -241,7 +242,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Expense Categories')),
+      appBar: AppBar(title: const Text('Categories')),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'add_category_fab',
         onPressed: () => _showAddEditDialog(),
@@ -251,12 +252,12 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: TextField(
               controller: _searchCtrl,
               decoration: const InputDecoration(
                 hintText: 'Search categories...',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Icons.search_rounded, size: 20),
               ),
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
             ),
@@ -277,59 +278,58 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                   return const EmptyStateView(
                     icon: Icons.category_outlined,
                     title: 'No categories found',
-                    message: 'Add dynamic categories separate from payment methods.',
+                    message: 'Add categories to organize company expenses.',
                   );
                 }
 
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                  itemCount: filtered.length,
-                  itemBuilder: (ctx, i) {
-                    final c = filtered[i];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Card(
-                        child: ListTile(
-                          leading: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: c.isActive
-                                  ? theme.colorScheme.primary.withValues(alpha: 0.1)
-                                  : Colors.grey.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              AppConstants.iconForCategory(c.iconName),
-                              color: c.isActive ? theme.colorScheme.primary : Colors.grey,
-                            ),
-                          ),
-                          title: Text(
-                            c.name,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: c.isActive ? null : Colors.grey,
-                            ),
-                          ),
-                          subtitle: Text(c.isActive ? 'Active' : 'Archived'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined),
-                                onPressed: () => _showAddEditDialog(existing: c),
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+                  children: [
+                    SurfaceGroup(
+                      children: [
+                        for (final c in filtered)
+                          ListTile(
+                            leading: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: c.isActive
+                                    ? theme.colorScheme.primaryContainer
+                                    : AppColors.lightSurfaceSubtle,
+                                borderRadius: BorderRadius.circular(11),
                               ),
-                              IconButton(
-                                icon: Icon(Icons.delete_outline,
-                                    color: theme.colorScheme.error),
-                                onPressed: () => _handleDelete(c, all),
+                              child: Icon(
+                                AppConstants.iconForCategory(c.iconName),
+                                size: 19,
+                                color: c.isActive
+                                    ? theme.colorScheme.primary
+                                    : AppColors.lightMuted,
                               ),
-                            ],
+                            ),
+                            title: Text(
+                              c.name,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: c.isActive ? null : AppColors.lightMuted,
+                              ),
+                            ),
+                            subtitle: c.isActive ? null : const Text('Archived'),
+                            trailing: PopupMenuButton<String>(
+                              icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                              onSelected: (v) {
+                                if (v == 'edit') _showAddEditDialog(existing: c);
+                                if (v == 'delete') _handleDelete(c, all);
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'edit', child: Text('Edit')),
+                                PopupMenuItem(value: 'delete', child: Text('Delete')),
+                              ],
+                            ),
+                            onTap: () => _showAddEditDialog(existing: c),
                           ),
-                        ),
-                      ),
-                    );
-                  },
+                      ],
+                    ),
+                  ],
                 );
               },
             ),

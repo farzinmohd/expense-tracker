@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../models/expense_model.dart';
@@ -78,7 +79,7 @@ class _AddEditExpenseScreenState extends ConsumerState<AddEditExpenseScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedCategoryId == null) {
-      showAppSnackBar(context, 'Please select an expense category.', isError: true);
+      showAppSnackBar(context, 'Please select a category.', isError: true);
       return;
     }
 
@@ -109,13 +110,12 @@ class _AddEditExpenseScreenState extends ConsumerState<AddEditExpenseScreen> {
         );
       }
 
-      // Immediately update dashboards, history, reports & Daily Cash Book.
       ref.read(dataRefreshProvider.notifier).bump();
 
       if (mounted) {
         showAppSnackBar(
           context,
-          _isEdit ? 'Expense updated.' : 'Expense saved successfully.',
+          _isEdit ? 'Expense updated.' : 'Expense saved.',
         );
         Navigator.of(context).pop(true);
       }
@@ -133,10 +133,11 @@ class _AddEditExpenseScreenState extends ConsumerState<AddEditExpenseScreen> {
     final categoriesAsync = ref.watch(activeCategoriesProvider);
     final currency = ref.watch(currencyProvider);
     final profilesAsync = widget.isAdminMode ? ref.watch(allProfilesProvider) : null;
+    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Edit Expense' : 'Add Expense'),
+        title: Text(_isEdit ? 'Edit Expense' : 'New Expense'),
       ),
       body: categoriesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -148,7 +149,7 @@ class _AddEditExpenseScreenState extends ConsumerState<AddEditExpenseScreen> {
           if (categories.isEmpty) {
             return const EmptyStateView(
               icon: Icons.category_outlined,
-              title: 'No categories available',
+              title: 'No categories yet',
               message: 'Ask your administrator to add expense categories first.',
             );
           }
@@ -162,166 +163,210 @@ class _AddEditExpenseScreenState extends ConsumerState<AddEditExpenseScreen> {
             child: Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
                 children: [
-                  TextFormField(
-                    controller: _titleCtrl,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      labelText: 'Expense Title *',
-                      hintText: 'e.g., Team Lunch, Office Supplies',
-                      prefixIcon: Icon(Icons.title_outlined),
-                    ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Enter expense title' : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _amountCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: 'Amount (${currency.code}) *',
-                      prefixIcon: const Icon(Icons.payments_outlined),
-                      prefixText: '${currency.symbol} ',
-                    ),
-                    validator: (v) {
-                      final parsed = double.tryParse((v ?? '').trim());
-                      if (parsed == null || parsed <= 0) {
-                        return 'Enter a valid amount greater than 0';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    initialValue: categories.any((c) => c.id == _selectedCategoryId)
-                        ? _selectedCategoryId
-                        : null,
-                    decoration: const InputDecoration(
-                      labelText: 'Expense Category *',
-                      prefixIcon: Icon(Icons.category_outlined),
-                    ),
-                    items: categories
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c.id,
-                            child: Row(
-                              children: [
-                                Icon(AppConstants.iconForCategory(c.iconName), size: 18),
-                                const SizedBox(width: 8),
-                                Text(c.name),
-                              ],
+                  // Hero Amount Input (Wise / GPay minimal fintech style)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+                      child: Column(
+                        children: [
+                          Text(
+                            'AMOUNT (${currency.code})',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
                             ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (val) => setState(() => _selectedCategoryId = val),
-                    validator: (v) => v == null ? 'Select a category' : null,
-                  ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedPaymentMethod,
-                    decoration: const InputDecoration(
-                      labelText: 'Payment Method *',
-                      prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _amountCtrl,
+                            textAlign: TextAlign.center,
+                            autofocus: !_isEdit,
+                            keyboardType:
+                                const TextInputType.numberWithOptions(decimal: true),
+                            style: theme.textTheme.displaySmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.primary,
+                              fontFeatures: AppTheme.tabularFigures,
+                            ),
+                            decoration: InputDecoration(
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              errorBorder: InputBorder.none,
+                              hintText: '${currency.symbol} 0.00',
+                              prefixText: '${currency.symbol} ',
+                              prefixStyle: theme.textTheme.headlineMedium?.copyWith(
+                                color: theme.colorScheme.primary.withValues(alpha: 0.6),
+                                fontWeight: FontWeight.w600,
+                              ),
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            validator: (v) {
+                              final parsed = double.tryParse((v ?? '').trim());
+                              if (parsed == null || parsed <= 0) {
+                                return 'Enter an amount greater than 0';
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
+                      ),
                     ),
-                    items: AppConstants.paymentMethods
-                        .map(
-                          (m) => DropdownMenuItem(
-                            value: m,
-                            child: Row(
-                              children: [
-                                Icon(AppConstants.iconForPaymentMethod(m), size: 18),
-                                const SizedBox(width: 8),
-                                Text(m),
-                              ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Details card
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextFormField(
+                            controller: _titleCtrl,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: const InputDecoration(
+                              labelText: 'What was this for?',
+                              hintText: 'e.g., Lunch, Fuel, Office supplies',
+                              prefixIcon: Icon(Icons.edit_outlined, size: 20),
+                            ),
+                            validator: (v) =>
+                                (v == null || v.trim().isEmpty) ? 'Enter a title' : null,
+                          ),
+                          const SizedBox(height: 14),
+                          DropdownButtonFormField<String>(
+                            initialValue: categories.any((c) => c.id == _selectedCategoryId)
+                                ? _selectedCategoryId
+                                : null,
+                            decoration: const InputDecoration(
+                              labelText: 'Category',
+                              prefixIcon: Icon(Icons.grid_view_outlined, size: 20),
+                            ),
+                            items: categories
+                                .map(
+                                  (c) => DropdownMenuItem(
+                                    value: c.id,
+                                    child: Text(c.name),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (val) => setState(() => _selectedCategoryId = val),
+                            validator: (v) => v == null ? 'Select a category' : null,
+                          ),
+                          const SizedBox(height: 14),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: _pickDate,
+                            child: InputDecorator(
+                              decoration: const InputDecoration(
+                                labelText: 'Date',
+                                prefixIcon: Icon(Icons.calendar_today_outlined, size: 19),
+                              ),
+                              child: Text(AppDateUtils.formatMedium(_selectedDate)),
                             ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _selectedPaymentMethod = val);
-                    },
+                          if (widget.isAdminMode && !_isEdit && profilesAsync != null) ...[
+                            const SizedBox(height: 14),
+                            profilesAsync.when(
+                              loading: () => const SizedBox.shrink(),
+                              error: (_, _) => const SizedBox.shrink(),
+                              data: (profiles) {
+                                final active = profiles.where((p) => p.isActive).toList();
+                                if (active.isEmpty) return const SizedBox.shrink();
+                                return DropdownButtonFormField<String>(
+                                  initialValue: active.any((p) => p.id == _selectedEmployeeId)
+                                      ? _selectedEmployeeId
+                                      : active.first.id,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Paid By',
+                                    prefixIcon: Icon(Icons.person_outline, size: 20),
+                                  ),
+                                  items: active
+                                      .map(
+                                        (p) => DropdownMenuItem(
+                                          value: p.id,
+                                          child: Text(p.fullName),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (v) => setState(() => _selectedEmployeeId = v),
+                                );
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 16),
+
+                  // Payment Method pills
+                  Text(
+                    'Payment Method',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final method in AppConstants.paymentMethods)
+                        ChoiceChip(
+                          label: Text(method),
+                          selected: _selectedPaymentMethod == method,
+                          labelStyle: TextStyle(
+                            color: _selectedPaymentMethod == method
+                                ? Colors.white
+                                : theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                          showCheckmark: false,
+                          onSelected: (_) =>
+                              setState(() => _selectedPaymentMethod = method),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     _selectedPaymentMethod == 'Cash'
-                        ? 'Cash expense: reduces physical Daily Cash Book balance.'
-                        : 'Non-cash expense: tracked in total expenses without reducing physical cash.',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: _selectedPaymentMethod == 'Cash'
-                              ? const Color(0xFF0F766E)
-                              : Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(height: 14),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: _pickDate,
-                    child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: 'Expense Date *',
-                        prefixIcon: Icon(Icons.calendar_today_outlined),
-                        suffixIcon: Icon(Icons.edit_calendar_outlined),
-                      ),
-                      child: Text(AppDateUtils.formatMedium(_selectedDate)),
+                        ? 'Deducted from physical Daily Cash Book balance.'
+                        : 'Tracked in total expenses; does not reduce physical cash.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  if (widget.isAdminMode && !_isEdit && profilesAsync != null) ...[
-                    const SizedBox(height: 14),
-                    profilesAsync.when(
-                      loading: () => const SizedBox.shrink(),
-                      error: (_, _) => const SizedBox.shrink(),
-                      data: (profiles) {
-                        final active = profiles.where((p) => p.isActive).toList();
-                        if (active.isEmpty) return const SizedBox.shrink();
-                        return DropdownButtonFormField<String>(
-                          initialValue: active.any((p) => p.id == _selectedEmployeeId)
-                              ? _selectedEmployeeId
-                              : active.first.id,
-                          decoration: const InputDecoration(
-                            labelText: 'Recorded For (Employee / Admin)',
-                            prefixIcon: Icon(Icons.person_outline),
-                          ),
-                          items: active
-                              .map(
-                                (p) => DropdownMenuItem(
-                                  value: p.id,
-                                  child: Text('${p.fullName} (${p.role == 'admin' ? 'Admin' : 'Employee'})'),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) => setState(() => _selectedEmployeeId = v),
-                        );
-                      },
-                    ),
-                  ],
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
+
                   TextFormField(
                     controller: _descCtrl,
-                    maxLines: 3,
+                    maxLines: 2,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(
-                      labelText: 'Description (Optional)',
-                      hintText: 'Add bill number, vendor, or notes...',
-                      alignLabelWithHint: true,
-                      prefixIcon: Icon(Icons.notes_outlined),
+                      labelText: 'Notes (Optional)',
+                      hintText: 'Bill number, vendor, or context...',
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  FilledButton.icon(
+                  const SizedBox(height: 28),
+                  FilledButton(
                     onPressed: _saving ? null : _save,
-                    icon: _saving
+                    child: _saving
                         ? const SizedBox(
-                            width: 18,
-                            height: 18,
+                            width: 20,
+                            height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.check),
-                    label: Text(_isEdit ? 'Update Expense' : 'Save Expense'),
+                        : Text(_isEdit ? 'Save Changes' : 'Save Expense'),
                   ),
                 ],
               ),

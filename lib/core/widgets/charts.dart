@@ -2,8 +2,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/report_models.dart';
-import '../constants/app_constants.dart';
 import '../constants/currency_config.dart';
+import '../theme/app_theme.dart';
 
 class CategoryPieChartCard extends StatelessWidget {
   final String title;
@@ -25,7 +25,7 @@ class CategoryPieChartCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -33,13 +33,13 @@ class CategoryPieChartCard extends StatelessWidget {
               title,
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
             if (nonZero.isEmpty || total <= 0)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
                 child: Center(
                   child: Text(
-                    'No expense data for this period.',
+                    'No spending recorded in this period.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -50,59 +50,61 @@ class CategoryPieChartCard extends StatelessWidget {
               Row(
                 children: [
                   SizedBox(
-                    width: 128,
-                    height: 128,
+                    width: 118,
+                    height: 118,
                     child: PieChart(
                       PieChartData(
                         sectionsSpace: 2,
-                        centerSpaceRadius: 32,
+                        centerSpaceRadius: 34,
                         sections: [
                           for (int i = 0; i < nonZero.length; i++)
                             PieChartSectionData(
-                              color: AppConstants
-                                  .chartPalette[i % AppConstants.chartPalette.length],
+                              color: AppColors
+                                  .chartBlues[i % AppColors.chartBlues.length],
                               value: nonZero[i].amount,
                               title: '',
-                              radius: 26,
+                              radius: 20,
                             ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 20),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (int i = 0; i < nonZero.length && i < 6; i++)
+                        for (int i = 0; i < nonZero.length && i < 5; i++)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 7),
+                            padding: const EdgeInsets.only(bottom: 9),
                             child: Row(
                               children: [
                                 Container(
-                                  width: 10,
-                                  height: 10,
+                                  width: 8,
+                                  height: 8,
                                   decoration: BoxDecoration(
-                                    color: AppConstants.chartPalette[
-                                        i % AppConstants.chartPalette.length],
-                                    borderRadius: BorderRadius.circular(3),
+                                    color: AppColors.chartBlues[
+                                        i % AppColors.chartBlues.length],
+                                    shape: BoxShape.circle,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 9),
                                 Expanded(
                                   child: Text(
                                     nonZero[i].label,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.bodySmall?.copyWith(
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                 ),
                                 Text(
                                   '${((nonZero[i].amount / total) * 100).toStringAsFixed(0)}%',
-                                  style: theme.textTheme.labelSmall?.copyWith(
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
                                     color: theme.colorScheme.onSurfaceVariant,
+                                    fontFeatures: AppTheme.tabularFigures,
                                   ),
                                 ),
                               ],
@@ -141,7 +143,7 @@ class BreakdownBarListCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -149,7 +151,7 @@ class BreakdownBarListCard extends StatelessWidget {
               title,
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             if (items.isEmpty || total <= 0)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
@@ -170,10 +172,9 @@ class BreakdownBarListCard extends StatelessWidget {
                       builder: (_) {
                         final item = items[i];
                         final frac = total > 0 ? (item.amount / total).clamp(0.0, 1.0) : 0.0;
-                        final barColor = colorBuilder?.call(item.label) ??
-                            AppConstants.chartPalette[i % AppConstants.chartPalette.length];
+                        final barColor = theme.colorScheme.primary;
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
+                          padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -182,10 +183,10 @@ class BreakdownBarListCard extends StatelessWidget {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      '${item.label} (${item.count})',
+                                      item.label,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodySmall?.copyWith(
+                                      style: theme.textTheme.bodyMedium?.copyWith(
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -193,19 +194,21 @@ class BreakdownBarListCard extends StatelessWidget {
                                   const SizedBox(width: 8),
                                   Text(
                                     currency.format(item.amount),
-                                    style: theme.textTheme.bodySmall?.copyWith(
+                                    style: theme.textTheme.bodyMedium?.copyWith(
                                       fontWeight: FontWeight.w700,
+                                      fontFeatures: AppTheme.tabularFigures,
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 5),
+                              const SizedBox(height: 7),
                               ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(999),
                                 child: LinearProgressIndicator(
                                   value: frac,
-                                  minHeight: 7,
-                                  backgroundColor: barColor.withValues(alpha: 0.12),
+                                  minHeight: 5,
+                                  backgroundColor:
+                                      theme.colorScheme.primary.withValues(alpha: 0.1),
                                   color: barColor,
                                 ),
                               ),
@@ -246,7 +249,7 @@ class MonthlyBarChartCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -254,7 +257,7 @@ class MonthlyBarChartCard extends StatelessWidget {
               title,
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             SizedBox(
               height: 180,
               child: BarChart(
@@ -263,7 +266,11 @@ class MonthlyBarChartCard extends StatelessWidget {
                   gridData: FlGridData(
                     show: true,
                     drawVerticalLine: false,
-                    horizontalInterval: chartMax / 4,
+                    horizontalInterval: chartMax / 3,
+                    getDrawingHorizontalLine: (_) => FlLine(
+                      color: AppColors.lightBorder,
+                      strokeWidth: 1,
+                    ),
                   ),
                   borderData: FlBorderData(show: false),
                   titlesData: FlTitlesData(
@@ -277,7 +284,10 @@ class MonthlyBarChartCard extends StatelessWidget {
                           if (value == 0) return const SizedBox.shrink();
                           return Text(
                             currency.formatCompact(value),
-                            style: const TextStyle(fontSize: 9),
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           );
                         },
                       ),
@@ -292,7 +302,11 @@ class MonthlyBarChartCard extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 6),
                             child: Text(
                               _months[idx],
-                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           );
                         },
@@ -306,9 +320,10 @@ class MonthlyBarChartCard extends StatelessWidget {
                         barRods: [
                           BarChartRodData(
                             toY: monthlyAmounts[i],
-                            width: 14,
+                            width: 12,
                             color: theme.colorScheme.primary,
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                            borderRadius:
+                                const BorderRadius.vertical(top: Radius.circular(6)),
                           ),
                         ],
                       ),

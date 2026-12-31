@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../providers/data_providers.dart';
@@ -52,7 +53,7 @@ class _AddCashBookEntryScreenState extends ConsumerState<AddCashBookEntryScreen>
           );
       ref.read(dataRefreshProvider.notifier).bump();
       if (mounted) {
-        showAppSnackBar(context, '$_entryType entry recorded.');
+        showAppSnackBar(context, '$_entryType recorded.');
         Navigator.of(context).pop(true);
       }
     } catch (e) {
@@ -68,82 +69,129 @@ class _AddCashBookEntryScreenState extends ConsumerState<AddCashBookEntryScreen>
   Widget build(BuildContext context) {
     final currency = ref.watch(currencyProvider);
     final allowNegative = _entryType == 'Cash Adjustment';
+    final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add Cash Book Entry')),
+      appBar: AppBar(title: const Text('Add Cash Entry')),
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
             children: [
-              DropdownButtonFormField<String>(
-                initialValue: _entryType,
-                decoration: const InputDecoration(
-                  labelText: 'Entry Type *',
-                  prefixIcon: Icon(Icons.account_balance_outlined),
-                ),
-                items: AppConstants.cashBookEntryTypes
-                    .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _entryType = v);
-                },
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _amountCtrl,
-                keyboardType: TextInputType.numberWithOptions(
-                  decimal: true,
-                  signed: allowNegative,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Amount (${currency.code}) *',
-                  prefixText: '${currency.symbol} ',
-                  prefixIcon: const Icon(Icons.payments_outlined),
-                  helperText: allowNegative
-                      ? 'Use positive for cash added or negative (-) for cash reduction.'
-                      : 'Must be greater than 0.',
-                ),
-                validator: (v) {
-                  final val = double.tryParse((v ?? '').trim());
-                  if (val == null || val == 0) return 'Enter a valid non-zero amount';
-                  if (!allowNegative && val < 0) return 'Amount must be positive';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 14),
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () async {
-                  final p = await showDatePicker(
-                    context: context,
-                    initialDate: _date,
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime.now().add(const Duration(days: 30)),
-                  );
-                  if (p != null) setState(() => _date = AppDateUtils.dateOnly(p));
-                },
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Date *',
-                    prefixIcon: Icon(Icons.calendar_today_outlined),
+              // Clean hero amount input
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+                  child: Column(
+                    children: [
+                      Text(
+                        'AMOUNT (${currency.code})',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _amountCtrl,
+                        textAlign: TextAlign.center,
+                        autofocus: true,
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: true,
+                          signed: allowNegative,
+                        ),
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.primary,
+                          fontFeatures: AppTheme.tabularFigures,
+                        ),
+                        decoration: InputDecoration(
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          errorBorder: InputBorder.none,
+                          hintText: '${currency.symbol} 0.00',
+                          prefixText: '${currency.symbol} ',
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                        validator: (v) {
+                          final val = double.tryParse((v ?? '').trim());
+                          if (val == null || val == 0) {
+                            return 'Enter a non-zero amount';
+                          }
+                          if (!allowNegative && val < 0) return 'Must be positive';
+                          return null;
+                        },
+                      ),
+                    ],
                   ),
-                  child: Text(AppDateUtils.formatMedium(_date)),
                 ),
               ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _descCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  hintText: 'Add receipt reference or note...',
-                  alignLabelWithHint: true,
-                  prefixIcon: Icon(Icons.notes_outlined),
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    children: [
+                      DropdownButtonFormField<String>(
+                        initialValue: _entryType,
+                        decoration: const InputDecoration(
+                          labelText: 'Entry Type',
+                          prefixIcon: Icon(Icons.account_balance_outlined, size: 20),
+                        ),
+                        items: AppConstants.cashBookEntryTypes
+                            .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _entryType = v);
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () async {
+                          final p = await showDatePicker(
+                            context: context,
+                            initialDate: _date,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime.now().add(const Duration(days: 30)),
+                          );
+                          if (p != null) setState(() => _date = AppDateUtils.dateOnly(p));
+                        },
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Date',
+                            prefixIcon: Icon(Icons.calendar_today_outlined, size: 19),
+                          ),
+                          child: Text(AppDateUtils.formatMedium(_date)),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _descCtrl,
+                        maxLines: 2,
+                        decoration: const InputDecoration(
+                          labelText: 'Description (Optional)',
+                          hintText: 'Receipt reference or note...',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 24),
+              if (allowNegative) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Use a positive number to add cash or a minus sign (-) to reduce cash.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 28),
               FilledButton(
                 onPressed: _saving ? null : _save,
                 child: _saving
@@ -151,7 +199,7 @@ class _AddCashBookEntryScreenState extends ConsumerState<AddCashBookEntryScreen>
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
+                          strokeWidth: 2,
                           color: Colors.white,
                         ),
                       )

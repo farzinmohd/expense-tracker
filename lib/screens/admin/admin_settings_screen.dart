@@ -38,26 +38,26 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                 controller: nameCtrl,
                 decoration: const InputDecoration(labelText: 'Company Name *'),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               TextField(
                 controller: addrCtrl,
                 decoration: const InputDecoration(labelText: 'Address'),
                 maxLines: 2,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               TextField(
                 controller: phoneCtrl,
                 decoration: const InputDecoration(labelText: 'Phone'),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               TextField(
                 controller: emailCtrl,
                 decoration: const InputDecoration(labelText: 'Email'),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               TextField(
                 controller: taxCtrl,
-                decoration: const InputDecoration(labelText: 'Tax / GST / VAT Number'),
+                decoration: const InputDecoration(labelText: 'Tax / GST / VAT'),
               ),
             ],
           ),
@@ -68,7 +68,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Save'),
           ),
@@ -106,106 +106,121 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Admin Settings')),
+      appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           Card(
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: theme.colorScheme.primary,
-                child: Text(
-                  profile?.initials ?? 'A',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                ),
-              ),
-              title: Text(
-                profile?.fullName ?? 'Administrator',
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text('${profile?.email ?? ''} • ADMIN'),
-            ),
-          ),
-          const SizedBox(height: 16),
-          companyAsync.when(
-            loading: () => const SizedBox.shrink(),
-            error: (_, _) => const SizedBox.shrink(),
-            data: (company) => Card(
-              child: Column(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
                 children: [
-                  ListTile(
-                    leading: const Icon(Icons.business_outlined),
-                    title: Text(company.companyName),
-                    subtitle: Text(
-                      company.companyAddress.isNotEmpty
-                          ? company.companyAddress
-                          : 'Tap to configure company name & details',
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: theme.colorScheme.primaryContainer,
+                    child: Text(
+                      profile?.initials ?? 'A',
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    trailing: const Icon(Icons.edit_outlined),
-                    onTap: () => _editCompanyDetails(company),
                   ),
-                  const Divider(),
-                  const CurrencySelectorTile(
-                    title: 'Default Currency',
-                    subtitle: 'INR, USD, SAR, AED & Arabian currencies',
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          profile?.fullName ?? 'Administrator',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          profile?.email ?? '',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.category_outlined),
-                  title: const Text('Category Management'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const CategoriesScreen()),
-                  ),
-                ),
-                const Divider(),
-                ListTile(
-                  leading: const Icon(Icons.autorenew_outlined),
-                  title: const Text('Recurring Expense Settings'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const RecurringExpensesScreen()),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  secondary: const Icon(Icons.dark_mode_outlined),
-                  title: const Text('Dark Theme'),
-                  value: themeMode == ThemeMode.dark,
-                  onChanged: (v) => ref
-                      .read(themeModeProvider.notifier)
-                      .setThemeMode(v ? ThemeMode.dark : ThemeMode.light),
-                ),
-                const Divider(),
-                ListTile(
-                  leading: const Icon(Icons.lock_reset_outlined),
-                  title: const Text('Change Password'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 20),
+          companyAsync.when(
+            loading: () => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
+            data: (company) => SurfaceGroup(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.business_outlined),
+                  title: Text(company.companyName),
+                  subtitle: Text(
+                    company.companyAddress.isNotEmpty
+                        ? company.companyAddress
+                        : 'Tap to edit company details',
+                  ),
+                  trailing: const Icon(Icons.chevron_right, size: 20),
+                  onTap: () => _editCompanyDetails(company),
+                ),
+                const CurrencySelectorTile(
+                  title: 'Currency',
+                  subtitle: 'INR, USD, SAR, AED & GCC',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SurfaceGroup(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.category_outlined),
+                title: const Text('Categories'),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CategoriesScreen()),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.autorenew_outlined),
+                title: const Text('Recurring Expenses'),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const RecurringExpensesScreen()),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SurfaceGroup(
+            children: [
+              SwitchListTile(
+                secondary: const Icon(Icons.dark_mode_outlined),
+                title: const Text('Dark Mode'),
+                value: themeMode == ThemeMode.dark,
+                onChanged: (v) => ref
+                    .read(themeModeProvider.notifier)
+                    .setThemeMode(v ? ThemeMode.dark : ThemeMode.light),
+              ),
+              ListTile(
+                leading: const Icon(Icons.lock_outline),
+                title: const Text('Change Password'),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               foregroundColor: theme.colorScheme.error,
-              side: BorderSide(color: theme.colorScheme.error.withValues(alpha: 0.4)),
+              side: BorderSide(color: theme.colorScheme.error.withValues(alpha: 0.3)),
             ),
             onPressed: () async {
               final ok = await showConfirmDialog(
@@ -221,7 +236,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                 await ref.read(authControllerProvider.notifier).signOut();
               }
             },
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout_rounded, size: 18),
             label: const Text('Sign Out'),
           ),
         ],
