@@ -50,6 +50,7 @@ app.*.map.json
 # Secrets, environment files & release signing
 .env
 .env.*
+env.json
 *.jks
 *.keystore
 android/key.properties
