@@ -18,7 +18,7 @@ class AppConfig {
     defaultValue: 'PASTE_YOUR_PUBLISHABLE_KEY_HERE',
   );
 
-  static const String appName = 'Expensey';
+  static const String appName = 'Nafaqa';
 
   /// Deep link used for Supabase password reset emails on Android.
   static const String passwordResetRedirectUrl = 'expensey://reset-callback';

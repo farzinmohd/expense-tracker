@@ -66,7 +66,7 @@ class _AuthGate extends ConsumerWidget {
               children: [
                 CircularProgressIndicator(),
                 SizedBox(height: 14),
-                Text('Loading Expensey...'),
+                Text('Loading Nafaqa...'),
               ],
             ),
           ),

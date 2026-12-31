@@ -114,7 +114,7 @@ class ExportService {
           alignment: pw.Alignment.centerRight,
           margin: const pw.EdgeInsets.only(top: 10),
           child: pw.Text(
-            'Expensey  |  Page ${context.pageNumber} of ${context.pagesCount}',
+            'Nafaqa  |  Page ${context.pageNumber} of ${context.pagesCount}',
             style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
           ),
         ),
@@ -253,7 +253,7 @@ class ExportService {
 
     final bytes = await doc.save();
     return _saveTempFile(
-      'Expensey_${reportTitle}_${AppDateUtils.toIsoDate(report.startDate)}.pdf',
+      'Nafaqa_${reportTitle}_${AppDateUtils.toIsoDate(report.startDate)}.pdf',
       bytes,
     );
   }
@@ -633,7 +633,7 @@ class ExportService {
 
     final bytes = await doc.save();
     return _saveTempFile(
-      'Expensey_CashBook_${AppDateUtils.toIsoDate(statement.date)}.pdf',
+      'Nafaqa_CashBook_${AppDateUtils.toIsoDate(statement.date)}.pdf',
       bytes,
     );
   }
@@ -671,7 +671,7 @@ class ExportService {
 
     final csvString = csv.encode(rows);
     return _saveTempFile(
-      'Expensey_CashBook_${AppDateUtils.toIsoDate(statement.date)}.csv',
+      'Nafaqa_CashBook_${AppDateUtils.toIsoDate(statement.date)}.csv',
       utf8.encode('\uFEFF$csvString'),
     );
   }
@@ -752,7 +752,7 @@ class ExportService {
     final bytes = wb.encode();
     if (bytes == null) throw Exception('Failed to encode Excel file.');
     return _saveTempFile(
-      'Expensey_CashBook_${AppDateUtils.toIsoDate(statement.date)}.xlsx',
+      'Nafaqa_CashBook_${AppDateUtils.toIsoDate(statement.date)}.xlsx',
       bytes,
     );
   }

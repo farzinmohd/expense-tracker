@@ -20,14 +20,14 @@ class CompanySettings {
   });
 
   factory CompanySettings.defaults() => CompanySettings(
-        companyName: 'Expensey Company',
+        companyName: 'Nafaqa',
         updatedAt: DateTime.now(),
       );
 
   factory CompanySettings.fromJson(Map<String, dynamic> json) {
     return CompanySettings(
       id: (json['id'] as num?)?.toInt() ?? 1,
-      companyName: (json['company_name'] as String?) ?? 'Expensey Company',
+      companyName: (json['company_name'] as String?) ?? 'Nafaqa',
       companyAddress: (json['company_address'] as String?) ?? '',
       companyPhone: (json['company_phone'] as String?) ?? '',
       companyEmail: (json['company_email'] as String?) ?? '',

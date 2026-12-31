@@ -226,7 +226,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
               final ok = await showConfirmDialog(
                 context,
                 title: 'Sign Out?',
-                message: 'Are you sure you want to sign out of Expensey Admin?',
+                message: 'Are you sure you want to sign out of Nafaqa Admin?',
                 confirmLabel: 'Sign Out',
               );
               if (ok) {

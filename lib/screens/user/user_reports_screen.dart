@@ -67,20 +67,20 @@ class _UserReportsScreenState extends ConsumerState<UserReportsScreen> {
         ExportFormat.csv => await ExportService.generateExpenseReportCsv(
             report: report,
             currency: currency,
-            filenamePrefix: 'Expensey_MyReport',
+            filenamePrefix: 'Nafaqa_MyReport',
           ),
         ExportFormat.excel => await ExportService.generateExpenseReportExcel(
             report: report,
             company: company,
             currency: currency,
-            filenamePrefix: 'Expensey_MyReport',
+            filenamePrefix: 'Nafaqa_MyReport',
             employeeName: profile?.fullName,
           ),
       };
 
       await ExportService.shareFile(
         file,
-        subject: 'Expensey Report (${report.periodLabel})',
+        subject: 'Nafaqa Report (${report.periodLabel})',
       );
     } catch (e) {
       if (mounted) {

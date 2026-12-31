@@ -56,7 +56,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Create a strong new password for your Expensey account.'),
+                const Text('Create a strong new password for your Nafaqa account.'),
                 const SizedBox(height: 20),
                 TextFormField(
                   controller: _pwdCtrl,

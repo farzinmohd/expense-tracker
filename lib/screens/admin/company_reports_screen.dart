@@ -189,14 +189,14 @@ class _CompanyReportsScreenState extends ConsumerState<CompanyReportsScreen> {
         ExportFormat.csv => await ExportService.generateExpenseReportCsv(
             report: enriched,
             currency: currency,
-            filenamePrefix: 'Expensey_CompanyReport',
+            filenamePrefix: 'Nafaqa_CompanyReport',
             includeEmployee: true,
           ),
         ExportFormat.excel => await ExportService.generateExpenseReportExcel(
             report: enriched,
             company: company,
             currency: currency,
-            filenamePrefix: 'Expensey_CompanyReport',
+            filenamePrefix: 'Nafaqa_CompanyReport',
             isAdmin: true,
           ),
       };

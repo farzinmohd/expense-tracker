@@ -39,7 +39,7 @@ class ConfigMissingScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'Expensey requires your Supabase publishable key at build/run time using Dart environment defines. No secret or service-role key should ever be placed inside Flutter code.',
+                        'Nafaqa requires your Supabase publishable key at build/run time using Dart environment defines. No secret or service-role key should ever be placed inside Flutter code.',
                         style: theme.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 12),

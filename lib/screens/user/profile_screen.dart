@@ -162,7 +162,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               final ok = await showConfirmDialog(
                 context,
                 title: 'Sign Out?',
-                message: 'Are you sure you want to sign out of Expensey?',
+                message: 'Are you sure you want to sign out of Nafaqa?',
                 confirmLabel: 'Sign Out',
               );
               if (ok) {
